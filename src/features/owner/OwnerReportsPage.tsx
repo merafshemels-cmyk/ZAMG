@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Bird, ImageOff, Package, Skull } from 'lucide-react'
+import { Activity, Bird, ImageOff, Package, Skull, TrendingUp } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -254,6 +254,37 @@ export function OwnerReportsPage() {
 
             {feedOverused ? (
               <p className="mt-2 text-[11px] text-red-600">Used feed exceeds imported stock.</p>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card className="owner-feed-card !border !border-slate-200 !bg-white">
+          <CardContent className="p-0">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Weekly Progress</p>
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+                  {approvedWeekly.length > 0 ? `Week ${approvedWeekly[0].weekNumber}` : 'No data'}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {approvedWeekly.length > 0
+                    ? `${approvedWeekly[0].averageWeight} ${approvedWeekly[0].weightUnit} avg · ${ethioDate(approvedWeekly[0].date)}`
+                    : 'No approved weekly checks yet'}
+                </p>
+              </div>
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-700">
+                <TrendingUp className="size-5" aria-hidden="true" />
+              </span>
+            </div>
+            {approvedWeekly.length > 0 ? (
+              <div className="mt-3 space-y-1.5">
+                {approvedWeekly.slice(0, 3).map((record) => (
+                  <div key={record.id} className="flex items-center justify-between rounded-md bg-muted/40 px-2 py-1.5 text-xs">
+                    <span className="font-medium text-foreground">Week {record.weekNumber}</span>
+                    <span className="text-muted-foreground">{record.averageWeight} {record.weightUnit}</span>
+                  </div>
+                ))}
+              </div>
             ) : null}
           </CardContent>
         </Card>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Bird, ImageOff, Package, Skull } from 'lucide-react'
+import { Activity, Bird, Droplets, HeartPulse, ImageOff, Package, Skull } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -141,6 +141,33 @@ export function OwnerReportsPage() {
     ),
   )
 
+  const latestApprovedDate = [...approved]
+    .sort((a, b) =>
+      (toGregorianISO(b.date) ?? b.date.original).localeCompare(
+        toGregorianISO(a.date) ?? a.date.original,
+      ),
+    )[0]?.date
+  const latestDayReports = latestApprovedDate
+    ? approved.filter(
+        (report) =>
+          (toGregorianISO(report.date) ?? report.date.original) ===
+          (toGregorianISO(latestApprovedDate) ?? latestApprovedDate.original),
+      )
+    : []
+  const todayFeedKg = latestDayReports.reduce((sum, report) => sum + report.feed.consumedKg, 0)
+  const todayMortality = latestDayReports.reduce((sum, report) => sum + report.chicken.mortality, 0)
+  const todayHealthEntries = latestDayReports.filter((report) => {
+    const type = report.health.consumptionType?.trim()
+    const qty = report.health.quantity
+    return Boolean(type) || qty > 0
+  }).length
+  const todayHealthSummary = todayHealthEntries > 0
+    ? `${todayHealthEntries} entr${todayHealthEntries === 1 ? 'y' : 'ies'} recorded`
+    : 'No entries recorded'
+  const todayUpdateNote = latestApprovedDate
+    ? `Latest approved day: ${ethioDate(latestApprovedDate)}`
+    : 'No approved daily reports yet'
+
   const chartEmpty = historyData.length === 0
 
   return (
@@ -215,6 +242,57 @@ export function OwnerReportsPage() {
         </Card>
 
       </div>
+
+      <section className="space-y-4" aria-labelledby="today-update-title">
+        <div>
+          <h3 id="today-update-title" className="text-lg font-semibold tracking-tight text-foreground">Today's update</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{todayUpdateNote}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Feed consumption</p>
+                  <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{todayFeedKg.toLocaleString()} kg</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Approved feed used on latest day</p>
+                </div>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                  <Droplets className="size-5" aria-hidden="true" />
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Vitamin & medicine</p>
+                  <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{todayHealthSummary}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Approved health entries on latest day</p>
+                </div>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                  <HeartPulse className="size-5" aria-hidden="true" />
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Mortality</p>
+                  <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{todayMortality.toLocaleString()}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Approved deaths on latest day</p>
+                </div>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-700">
+                  <Skull className="size-5" aria-hidden="true" />
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
 
       <section className="space-y-4" aria-labelledby="weekly-progress-title">
         <div>

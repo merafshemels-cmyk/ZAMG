@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Bird, ImageOff, Package, Skull, TrendingUp } from 'lucide-react'
+import { Activity, Bird, Package, Skull, TrendingUp } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -22,8 +22,6 @@ import { ethioDate, toGregorianISO } from '@/lib/ethiopianCalendar'
 import {
   approvedReports,
   latestApprovedPopulation,
-  batchName,
-  shedName,
   weeklyReportsByStatus,
 } from '@/lib/farmSelectors'
 
@@ -111,7 +109,7 @@ function SummaryCard({
 }
 
 export function OwnerReportsPage() {
-  const { reports, sheds, batches, weeklyReports } = useFarmData()
+  const { reports, sheds, weeklyReports } = useFarmData()
   const [importedFeedStock] = useState<number | null>(readImportedFeedStock)
   const approved = approvedReports(reports)
   const farmFeedUsedKg = approved.reduce(
@@ -264,79 +262,35 @@ export function OwnerReportsPage() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Weekly Progress</p>
                 <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                  {approvedWeekly.length > 0 ? `Week ${approvedWeekly[0].weekNumber}` : 'No data'}
+                  {approvedWeekly.length > 0 ? `Week ${approvedWeekly[0].weekNumber}` : '—'}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {approvedWeekly.length > 0
                     ? `${approvedWeekly[0].averageWeight} ${approvedWeekly[0].weightUnit} avg · ${ethioDate(approvedWeekly[0].date)}`
-                    : 'No approved weekly checks yet'}
+                    : 'Awaiting approved weekly check'}
                 </p>
               </div>
               <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-700">
                 <TrendingUp className="size-5" aria-hidden="true" />
               </span>
             </div>
-            {approvedWeekly.length > 0 ? (
-              <div className="mt-3 space-y-1.5">
-                {approvedWeekly.slice(0, 3).map((record) => (
-                  <div key={record.id} className="flex items-center justify-between rounded-md bg-muted/40 px-2 py-1.5 text-xs">
-                    <span className="font-medium text-foreground">Week {record.weekNumber}</span>
-                    <span className="text-muted-foreground">{record.averageWeight} {record.weightUnit}</span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+            <div className="mt-3">
+              {approvedWeekly[0]?.photoDataUrl ? (
+                <img
+                  src={approvedWeekly[0].photoDataUrl}
+                  alt={`Week ${approvedWeekly[0].weekNumber} growth check`}
+                  className="h-24 w-full rounded-lg border border-border object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="h-24 w-full animate-pulse rounded-lg bg-slate-200/80" aria-hidden="true" />
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      <section className="space-y-4" aria-labelledby="weekly-progress-title">
-        <div>
-          <h3 id="weekly-progress-title" className="text-lg font-semibold tracking-tight text-foreground">Weekly progress</h3>
-          <p className="mt-1 text-sm text-muted-foreground">Approved average weights and farm photos by week.</p>
-        </div>
-        {approvedWeekly.length === 0 ? (
-          <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-none">
-            <CardContent className="p-5 text-sm text-muted-foreground">
-              No approved weekly growth checks yet. Approved checks will appear here with their weight and photo.
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {approvedWeekly.map((record) => (
-              <Card key={record.id} className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-none">
-                <CardContent className="space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">Week {record.weekNumber}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {shedName(record.shedId, sheds)} · {batchName(record.batchId, batches)} · {ethioDate(record.date)}
-                      </p>
-                    </div>
-                    <p className="shrink-0 text-lg font-bold text-emerald-800">
-                      {record.averageWeight} <span className="text-sm font-semibold">{record.weightUnit}</span>
-                    </p>
-                  </div>
-                  {record.photoDataUrl ? (
-                    <img
-                      src={record.photoDataUrl}
-                      alt={`Week ${record.weekNumber} growth check for ${shedName(record.shedId, sheds)}`}
-                      className="h-48 w-full rounded-xl border border-border object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="flex h-32 items-center justify-center gap-2 rounded-xl bg-muted/60 text-sm text-muted-foreground">
-                      <ImageOff className="size-4" aria-hidden="true" />
-                      No photo for this check
-                    </div>
-                  )}
-                  <p className="text-xs text-muted-foreground">{record.sampleCount.toLocaleString()} chickens sampled</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+
 
       <div className="owner-chart-grid">
         <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">

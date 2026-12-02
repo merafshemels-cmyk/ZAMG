@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertCircle, Bell, CheckCircle2, Clock3, XCircle } from 'lucide-react'
 
-import { BatchCountdownCard, DataSourceBanner, PageHeader, StatusBadge } from '@/components/farm-ui'
+import { DataSourceBanner, PageHeader, StatusBadge } from '@/components/farm-ui'
 import { FarmOverviewCards } from '@/components/FarmOverviewCards'
 import {
   RecordSectionCard,
@@ -126,9 +126,7 @@ export function ReviewReportsPage() {
       />
       <DataSourceBanner />
       <FarmOverviewCards />
-      <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
-        <BatchCountdownCard />
-      </div>
+
 
       <Card>
         <CardHeader className="p-4 pb-2">

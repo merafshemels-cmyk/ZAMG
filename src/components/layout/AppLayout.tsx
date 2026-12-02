@@ -109,7 +109,7 @@ export function AppLayout() {
                 </span>
               </Link>
             ) : null}
-            {isOwnerDashboard ? <BatchCountdownCard className="owner-countdown" /> : null}
+            <BatchCountdownCard className="owner-countdown" />
             <div ref={roleMenuRef} className="relative">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">View as</span>
               <div className="flex items-center gap-2">

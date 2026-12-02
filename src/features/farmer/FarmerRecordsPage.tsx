@@ -3,7 +3,6 @@ import { Plus, Send } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import {
-  BatchCountdownCard,
   DataSourceBanner,
   PageHeader,
   StatusBadge,
@@ -253,7 +252,7 @@ export function FarmerRecordsPage() {
           </div>
         </div>
       } />
-      <BatchCountdownCard />
+
 
       {notice ? (
         <p className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm font-medium text-primary">

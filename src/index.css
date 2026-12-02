@@ -1,0 +1,167 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+
+  --background: #ffffff;
+  --foreground: #16231b;
+  --card: #ffffff;
+  --card-foreground: #16231b;
+  --popover: #ffffff;
+  --popover-foreground: #16231b;
+
+  --primary: #166534;
+  --primary-foreground: #f0fdf4;
+  --secondary: #f1f5f2;
+  --secondary-foreground: #254231;
+  --muted: #f4f6f4;
+  --muted-foreground: #64756a;
+  --accent: #e8f3ec;
+  --accent-foreground: #14532d;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+
+  --border: #dbe5de;
+  --input: #dbe5de;
+  --ring: #15803d;
+
+  --sidebar: #f7faf8;
+  --sidebar-foreground: #1d3326;
+  --sidebar-accent: #e6f2ea;
+  --sidebar-accent-foreground: #14532d;
+  --sidebar-border: #dce8df;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family:
+      Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  ::selection {
+    background: #bbf7d0;
+    color: #14532d;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes detail-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-rise {
+  animation: rise-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+details.interactive-details > summary {
+  list-style: none;
+}
+
+details.interactive-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.interactive-details > summary .details-chevron {
+  transition: transform 200ms ease;
+}
+
+details.interactive-details[open] > summary .details-chevron {
+  transform: rotate(180deg);
+}
+
+details.interactive-details[open] > .details-body {
+  animation: detail-reveal 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .page-enter,
+  .animate-rise,
+  details.interactive-details[open] > .details-body {
+    animation: none;
+  }
+}

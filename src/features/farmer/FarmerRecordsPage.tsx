@@ -31,7 +31,7 @@ import {
 import { useFarmData } from '@/context/FarmDataContext'
 import { DailyRecordForm } from '@/features/records/DailyRecordForm'
 import { WeeklyGrowthForm } from '@/features/records/WeeklyGrowthForm'
-import { batchName, shedName } from '@/lib/farmSelectors'
+
 import { sectionMeta } from '@/lib/recordSectionMeta'
 
 type Editing = { section: SectionKey; reportId: string }
@@ -270,19 +270,6 @@ export function FarmerRecordsPage() {
         </Card>
       ) : (
         <>
-          <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Current record</p>
-              <p className="mt-1 text-base font-semibold text-foreground">
-                Day {currentReport.productionDay ?? activeBatch?.currentDay ?? '—'} · {ethioDate(currentReport.date)}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {shedName(currentReport.shedId, sheds)} · {batchName(currentReport.batchId, batches)}
-              </p>
-            </div>
-            <StatusBadge status={currentReport.status} />
-          </div>
-
           {currentReport.status === 'rejected' && currentReport.rejectionReason ? (
             <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
               <p className="font-medium text-destructive">Manager rejected this report</p>
@@ -290,14 +277,6 @@ export function FarmerRecordsPage() {
                 Reason: {currentReport.rejectionReason}
               </p>
             </div>
-          ) : null}
-
-          {currentReport.isHistorical ? (
-            <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-              This is imported workbook history. Recent days can be corrected;
-              older imported records are locked. A correction goes back to the
-              manager for approval before it returns to the owner report.
-            </p>
           ) : null}
 
           <SectionCard

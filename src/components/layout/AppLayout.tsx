@@ -1,11 +1,11 @@
-import { AlertCircle, Bell, Loader2, Menu } from 'lucide-react'
+import { AlertCircle, BarChart3, Bell, Check, ChevronDown, ClipboardCheck, Loader2, Menu, Sprout } from 'lucide-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { BatchCountdownCard } from '@/components/farm-ui'
 import { SidebarContent } from '@/components/layout/SidebarContent'
-import { Select } from '@/components/ui/select'
 import { useAuth } from '@/context/AuthContext'
 import { useFarmData } from '@/context/FarmDataContext'
 import { homePath } from '@/features/dashboard/navigation'
@@ -18,6 +18,9 @@ export function AppLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false)
+  const roleMenuRef = useRef<HTMLDivElement>(null)
+  const isOwnerDashboard = user.role === 'owner' && location.pathname === '/app/owner/reports'
 
   useEffect(() => {
     window.scrollTo({
@@ -27,6 +30,22 @@ export function AppLayout() {
         : 'smooth',
     })
   }, [location.pathname])
+
+  useEffect(() => {
+    if (!roleMenuOpen) return
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (!roleMenuRef.current?.contains(event.target as Node)) setRoleMenuOpen(false)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setRoleMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [roleMenuOpen])
 
   const pendingCount =
     user.role === 'manager'
@@ -38,11 +57,12 @@ export function AppLayout() {
     const role = value as Role
     switchRole(role)
     navigate(homePath(role))
+    setRoleMenuOpen(false)
   }
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-sidebar-border bg-sidebar lg:block">
+    <div className="app-shell min-h-screen bg-muted/30">
+      <aside className="app-sidebar z-30 hidden border-r border-sidebar-border bg-sidebar lg:block">
         <SidebarContent user={user} />
       </aside>
 
@@ -56,9 +76,8 @@ export function AppLayout() {
         </SheetContent>
       </Sheet>
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+      <header className="app-header sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/80 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Button
               type="button"
               variant="ghost"
@@ -69,9 +88,14 @@ export function AppLayout() {
             >
               <Menu aria-hidden="true" />
             </Button>
+            {isOwnerDashboard ? (
+              <h1 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
+                Today&apos;s Report
+              </h1>
+            ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {user.role === 'manager' && pendingCount > 0 ? (
               <Link
                 to="/app/manager/review"
@@ -85,26 +109,70 @@ export function AppLayout() {
                 </span>
               </Link>
             ) : null}
-            <label htmlFor="role-switch" className="hidden text-xs font-medium text-muted-foreground sm:inline">
-              View as
-            </label>
-            <Select
-              id="role-switch"
-              aria-label="Switch role"
-              value={user.role}
-              onChange={(event) => handleRoleChange(event.target.value)}
-              className="h-9 w-32 cursor-pointer font-medium"
-            >
-              {ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {roleLabels[role]}
-                </option>
-              ))}
-            </Select>
+            {isOwnerDashboard ? <BatchCountdownCard className="owner-countdown" /> : null}
+            <div ref={roleMenuRef} className="relative">
+              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">View as</span>
+              <div className="flex items-center gap-2">
+                <span className="hidden text-xs font-medium text-muted-foreground sm:inline">View as</span>
+                <button
+                  type="button"
+                  aria-haspopup="true"
+                  aria-expanded={roleMenuOpen}
+                  aria-controls="role-switch-menu"
+                  onClick={() => setRoleMenuOpen((open) => !open)}
+                  className="flex h-10 w-[108px] items-center justify-between gap-2 rounded-xl border border-emerald-700 bg-emerald-700 px-2.5 text-sm font-semibold text-white shadow-sm transition hover:border-emerald-800 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:w-36 sm:gap-3 sm:px-3"
+                >
+                  <span className="flex items-center gap-2">
+                    {user.role === 'farmer' ? <Sprout className="size-4 text-emerald-100" aria-hidden="true" /> : null}
+                    {user.role === 'manager' ? <ClipboardCheck className="size-4 text-emerald-100" aria-hidden="true" /> : null}
+                    {user.role === 'owner' ? <BarChart3 className="size-4 text-emerald-100" aria-hidden="true" /> : null}
+                    {roleLabels[user.role]}
+                  </span>
+                  <ChevronDown className={`size-4 text-emerald-100 transition-transform ${roleMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+              </div>
+              {roleMenuOpen ? (
+                <div
+                  id="role-switch-menu"
+                  className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 overflow-hidden rounded-2xl border border-border bg-white p-1.5 shadow-xl"
+                  role="group"
+                  aria-label="Choose workspace"
+                >
+                  <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Switch workspace</p>
+                  {ROLES.map((role) => {
+                    const Icon = role === 'farmer' ? Sprout : role === 'manager' ? ClipboardCheck : BarChart3
+                    const description = role === 'farmer'
+                      ? 'Daily farm entries'
+                      : role === 'manager'
+                        ? 'Review and approve reports'
+                        : 'Farm overview and reports'
+                    const selected = user.role === role
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => handleRoleChange(role)}
+                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${selected ? 'bg-emerald-50 text-emerald-950' : 'text-foreground hover:bg-muted'}`}
+                      >
+                        <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${selected ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
+                          <Icon className="size-4" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold">{roleLabels[role]}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{description}</span>
+                        </span>
+                        {selected ? <Check className="size-4 text-emerald-700" aria-hidden="true" /> : null}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </div>
           </div>
-        </header>
+      </header>
 
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        <main className="app-main mx-auto w-full max-w-[1600px] min-w-0 px-4 py-6 sm:px-6 sm:py-8">
           {loading ? (
             <div
               className="mb-4 flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-primary"
@@ -137,7 +205,6 @@ export function AppLayout() {
             <Outlet />
           </div>
         </main>
-      </div>
     </div>
   )
 }

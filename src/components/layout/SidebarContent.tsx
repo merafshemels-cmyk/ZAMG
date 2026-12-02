@@ -28,7 +28,7 @@ export function SidebarContent({ user, onNavigate }: SidebarContentProps) {
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border px-5">
+      <div className="flex h-[72px] shrink-0 items-center gap-2 border-b border-sidebar-border px-4">
         <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Sprout className="size-5" aria-hidden="true" />
         </span>
@@ -38,7 +38,7 @@ export function SidebarContent({ user, onNavigate }: SidebarContentProps) {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Main navigation">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
         <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Menu
         </p>
@@ -50,7 +50,7 @@ export function SidebarContent({ user, onNavigate }: SidebarContentProps) {
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'group relative flex items-center gap-3 overflow-hidden rounded-md px-3 py-2.5 text-sm font-medium transition-all duration-200',
+                'group relative flex h-12 items-center gap-3 overflow-hidden rounded-lg px-3 text-sm font-medium transition-all duration-200',
                 isActive
                   ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
                   : 'text-sidebar-foreground/80 hover:translate-x-0.5 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
@@ -92,19 +92,19 @@ export function SidebarContent({ user, onNavigate }: SidebarContentProps) {
         ))}
       </nav>
 
-      <div className="border-t border-sidebar-border p-4">
+      <div className="space-y-3 border-t border-sidebar-border p-3">
         {demoMode ? (
-          <p className="mb-3 rounded-md bg-accent px-3 py-2 text-xs font-medium text-accent-foreground">
+          <p className="rounded-md bg-accent px-2.5 py-2 text-xs font-medium leading-snug text-accent-foreground">
             Demo mode — illustrative data
           </p>
         ) : null}
         {dataSource === 'excel' ? (
-          <p className="mb-3 rounded-md bg-accent px-3 py-2 text-xs font-medium text-accent-foreground">
+          <p className="rounded-md bg-accent px-2.5 py-2 text-xs font-medium leading-snug text-accent-foreground">
             Workbook mode — corrections are saved in this browser
           </p>
         ) : null}
 
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <label htmlFor="operator-name" className="text-xs font-medium">
             Operator name
           </label>
@@ -120,15 +120,6 @@ export function SidebarContent({ user, onNavigate }: SidebarContentProps) {
           </p>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{user.name}</p>
-            <p className="truncate text-xs text-muted-foreground">Top-bar role switch</p>
-          </div>
-          <Badge variant="outline" className="shrink-0">
-            {roleLabels[user.role]}
-          </Badge>
-        </div>
       </div>
     </div>
   )

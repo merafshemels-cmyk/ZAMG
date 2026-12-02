@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppLayout } from '@/components/layout/AppLayout'
@@ -8,11 +7,11 @@ import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
 import { PlaceholderPage } from '@/features/dashboard/PlaceholderPage'
 import { DailyEntryPage } from '@/features/farmer/DailyEntryPage'
 import { FarmerRecordsPage } from '@/features/farmer/FarmerRecordsPage'
+import { RoleChooserPage } from '@/features/intro/RoleChooserPage'
 import {
   homePath,
   navigationByRole,
 } from '@/features/dashboard/navigation'
-import { WelcomePage } from '@/features/intro/WelcomePage'
 import { DecisionHistoryPage } from '@/features/manager/DecisionHistoryPage'
 import { ManageRecordsPage } from '@/features/manager/ManageRecordsPage'
 import { ReviewReportsPage } from '@/features/manager/ReviewReportsPage'
@@ -34,27 +33,12 @@ function RolePlaceholder({ role, path }: { role: Role; path: string }) {
 }
 
 export default function App() {
-  const [welcomeSeen, setWelcomeSeen] = useState(
-    () => sessionStorage.getItem('zmg-welcome-seen') === '1',
-  )
-
-  if (!welcomeSeen) {
-    return (
-      <WelcomePage
-        onContinue={() => {
-          sessionStorage.setItem('zmg-welcome-seen', '1')
-          setWelcomeSeen(true)
-        }}
-      />
-    )
-  }
-
   return (
     <BrowserRouter>
       <AuthProvider>
         <FarmDataProvider>
           <Routes>
-            <Route path="/" element={<AppIndex />} />
+            <Route path="/" element={<RoleChooserPage />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/app" element={<AppLayout />}>

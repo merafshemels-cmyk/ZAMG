@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { AlertCircle, Bell, CheckCircle2, Clock3, XCircle } from 'lucide-react'
 
 import { BatchCountdownCard, DataSourceBanner, PageHeader, StatusBadge } from '@/components/farm-ui'
+import { FarmOverviewCards } from '@/components/FarmOverviewCards'
 import {
   RecordSectionCard,
   type SectionKey,
@@ -124,46 +125,47 @@ export function ReviewReportsPage() {
         description="Daily farm cards and weekly growth checks awaiting your approval. Approve to store in owner data, or reject with a reason."
       />
       <DataSourceBanner />
+      <FarmOverviewCards />
       <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
         <BatchCountdownCard />
       </div>
 
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="p-4 pb-2">
           <CardTitle>Today's review summary</CardTitle>
           <p className="text-sm text-muted-foreground">
             Overview of report review activity for {ethioDate(todayKey)}.
           </p>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-lg border border-emerald-200 bg-gradient-to-br from-emerald-50 via-teal-50 to-white p-4">
+        <CardContent className="space-y-3 p-4 pt-2">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="rounded-lg border border-emerald-200 bg-gradient-to-br from-emerald-50 via-teal-50 to-white p-3">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-emerald-800">Pending</p>
                 <Clock3 className="size-4 text-emerald-600" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-2xl font-semibold text-emerald-950">{pendingTotal}</p>
+              <p className="mt-1 text-xl font-semibold text-emerald-950">{pendingTotal}</p>
               <p className="text-xs text-emerald-700">Awaiting review</p>
             </div>
-            <div className="rounded-lg border border-emerald-200 bg-gradient-to-br from-emerald-50 via-teal-50 to-white p-4">
+            <div className="rounded-lg border border-emerald-200 bg-gradient-to-br from-emerald-50 via-teal-50 to-white p-3">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-emerald-800">Approved</p>
                 <CheckCircle2 className="size-4 text-emerald-600" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-2xl font-semibold text-emerald-950">{approvedTotal}</p>
+              <p className="mt-1 text-xl font-semibold text-emerald-950">{approvedTotal}</p>
               <p className="text-xs text-emerald-700">{approvedToday} approved today</p>
             </div>
-            <div className="rounded-lg border border-red-200 bg-red-50/70 p-4">
+            <div className="rounded-lg border border-red-200 bg-red-50/70 p-3">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-red-800">Rejected</p>
                 <XCircle className="size-4 text-red-600" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-2xl font-semibold text-red-950">{rejectedTotal}</p>
+              <p className="mt-1 text-xl font-semibold text-red-950">{rejectedTotal}</p>
               <p className="text-xs text-red-700">{rejectedToday} rejected today</p>
             </div>
           </div>
 
-          <div className="rounded-lg border bg-muted/20 p-4">
+          <div className="rounded-lg border bg-muted/20 p-3">
             <p className="text-sm font-medium">Latest review</p>
             {latestReview ? (
               <div className="mt-2 flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">

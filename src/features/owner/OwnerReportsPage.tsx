@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Activity, Bird, Package, Skull, Wheat } from 'lucide-react'
+import { useState } from 'react'
+import { Activity, Bird, ImageOff, Package, Skull } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -13,17 +13,19 @@ import {
   YAxis,
 } from 'recharts'
 
-import { BatchCountdownCard, DataSourceBanner } from '@/components/farm-ui'
-import { Button } from '@/components/ui/button'
+import { DataSourceBanner } from '@/components/farm-ui'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 
 import { useFarmData } from '@/context/FarmDataContext'
 import { ethioDate, toGregorianISO } from '@/lib/ethiopianCalendar'
 
 import {
   approvedReports,
+  latestApprovedPopulation,
+  batchName,
+  shedName,
   summarizeReports,
+  weeklyReportsByStatus,
 } from '@/lib/farmSelectors'
 
 const FEED_STOCK_KEY = 'zmg-owner-feed-imported-kg'
@@ -31,8 +33,9 @@ const FEED_STOCK_KEY = 'zmg-owner-feed-imported-kg'
 function readImportedFeedStock() {
   if (typeof window === 'undefined') return 0
   const raw = window.localStorage.getItem(FEED_STOCK_KEY)
-  const value = raw === null ? 0 : Number(raw)
-  return Number.isFinite(value) && value >= 0 ? value : 0
+  if (raw === null || raw.trim() === '') return null
+  const value = Number(raw)
+  return Number.isFinite(value) && value >= 0 ? value : null
 }
 
 type HistoryPoint = {
@@ -79,6 +82,7 @@ type SummaryCardProps = {
   note: string
   Icon: React.ComponentType<{ className?: string; ariaHidden?: string }>
   iconClass: string
+  valueClass?: string
 }
 
 function SummaryCard({
@@ -87,95 +91,70 @@ function SummaryCard({
   note,
   Icon,
   iconClass,
+  valueClass,
 }: SummaryCardProps) {
   return (
-    <Card className="relative overflow-hidden rounded-md border border-emerald-200 bg-gradient-to-br from-emerald-50 via-teal-50 to-white shadow-sm transition-shadow hover:shadow-md flex flex-col min-h-[280px]">
-      <CardContent className="p-5 flex-1">
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+    <Card className="owner-summary-card group !border !border-slate-200 !bg-white transition-all duration-200 hover:!border-emerald-300">
+      <CardContent className="p-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-600">{title}</p>
+            <p className={`mt-1 break-words tracking-tight text-slate-900 ${valueClass ?? 'text-xl font-bold'}`}>{value}</p>
+            <p className="mt-1 text-xs text-slate-500">{note}</p>
+          </div>
+          <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-black/5 transition-transform duration-200 group-hover:scale-105 ${iconClass}`}>
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
         </div>
-        <span className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${iconClass}`}>
-          <Icon className="size-5" aria-hidden="true" />
-        </span>
       </CardContent>
     </Card>
   )
 }
 
 export function OwnerReportsPage() {
-  const { reports, sheds } = useFarmData()
-  const [importedFeedStock, setImportedFeedStock] = useState<number>(readImportedFeedStock)
-  const [importedInput, setImportedInput] = useState<string>(() =>
-    String(readImportedFeedStock()),
-  )
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.localStorage.setItem(FEED_STOCK_KEY, String(importedFeedStock))
-  }, [importedFeedStock])
-
+  const { reports, sheds, batches, weeklyReports } = useFarmData()
+  const [importedFeedStock] = useState<number | null>(readImportedFeedStock)
   const approved = approvedReports(reports)
   const farmFeedUsedKg = approved.reduce(
     (sum, report) => sum + report.feed.consumedKg,
     0,
   )
 
-  const shedSummaries = sheds.map((shed) => {
-    const shedReports = approved
-      .filter((report) => report.shedId === shed.id)
-      .sort((a, b) =>
-        (toGregorianISO(a.date) ?? a.date.original).localeCompare(
-          toGregorianISO(b.date) ?? b.date.original,
-        ),
-      )
-
-    return {
-      shed,
-      latest: shedReports.at(-1),
-      totals: summarizeReports(shedReports),
-      approvedCount: shedReports.length,
-    }
-  })
-
   const totals = summarizeReports(approved)
 
-  const currentPopulation = shedSummaries.reduce(
-    (sum, summary) => sum + (summary.latest?.chicken.closingCount ?? 0),
-    0,
-  )
-  const feedUsedKg = totals.feedConsumedKg
-  const feedRemainingKg = Math.max(0, importedFeedStock - farmFeedUsedKg)
+  const currentPopulation = latestApprovedPopulation(reports, sheds)
+  const feedRemainingKg = importedFeedStock === null
+    ? null
+    : Math.max(0, importedFeedStock - farmFeedUsedKg)
   const feedUsedPercent =
-    importedFeedStock > 0
+    importedFeedStock !== null && importedFeedStock > 0
       ? Math.min(100, (farmFeedUsedKg / importedFeedStock) * 100)
-      : 0
+      : null
   const remainingPercent =
-    importedFeedStock > 0 ? Math.max(0, 100 - feedUsedPercent) : 0
-  const feedOverused = farmFeedUsedKg > importedFeedStock && importedFeedStock > 0
+    feedUsedPercent !== null ? Math.max(0, 100 - feedUsedPercent) : null
+  const feedOverused = importedFeedStock !== null && farmFeedUsedKg > importedFeedStock
 
   const historyData = buildHistoryData(approved)
+  const approvedWeekly = weeklyReportsByStatus(weeklyReports, 'approved').sort((a, b) =>
+    (toGregorianISO(b.date) ?? b.date.original).localeCompare(
+      toGregorianISO(a.date) ?? a.date.original,
+    ),
+  )
 
   const chartEmpty = historyData.length === 0
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Today's Report</h2>
-        <div className="mt-3">
-          <BatchCountdownCard />
-        </div>
-      </div>
+    <div className="space-y-5">
       <DataSourceBanner />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="owner-summary-grid">
         <SummaryCard
           title="Current Population"
           value={currentPopulation.toLocaleString()}
           note="Latest approved chicken population"
           Icon={Bird}
           iconClass="bg-emerald-100 text-emerald-700"
+          valueClass="text-3xl font-extrabold"
         />
         <SummaryCard
           title="Approved Mortality"
@@ -184,125 +163,109 @@ export function OwnerReportsPage() {
           Icon={Skull}
           iconClass="bg-red-100 text-red-700"
         />
-        <SummaryCard
-          title="Feed Usage"
-          value={`${feedUsedKg.toLocaleString()} kg`}
-          note="Total approved feed consumed"
-          Icon={Wheat}
-          iconClass="bg-amber-100 text-amber-700"
-        />
-
-        <Card>
-          <CardContent className="p-5">
+        <Card className="owner-feed-card !border !border-slate-200 !bg-white">
+          <CardContent className="p-0">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Feed Stock</p>
-                <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-                  {feedRemainingKg.toLocaleString()} <span className="text-base font-medium text-muted-foreground">kg left</span>
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+                  {feedRemainingKg === null ? 'Not set' : `${feedRemainingKg.toLocaleString()} kg`}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">Shared by all sheds</p>
+                <p className="mt-1 text-xs text-muted-foreground">Remaining across all sheds</p>
               </div>
               <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
                 <Package className="size-5" aria-hidden="true" />
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-md bg-muted/50 p-2">
+            <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-md bg-muted/50 p-1.5">
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Imported</p>
-                <p className="text-sm font-semibold">{importedFeedStock.toLocaleString()} kg</p>
+                <p className="text-sm font-semibold">{importedFeedStock === null ? 'Not set' : `${importedFeedStock.toLocaleString()} kg`}</p>
               </div>
-              <div className="rounded-md bg-amber-50 p-2">
+              <div className="rounded-md bg-amber-50 p-1.5">
                 <p className="text-[11px] font-medium uppercase tracking-wide text-amber-700">Used</p>
                 <p className="text-sm font-semibold text-amber-900">{farmFeedUsedKg.toLocaleString()} kg</p>
               </div>
-              <div className={`rounded-md p-2 ${feedOverused ? 'bg-red-50' : 'bg-emerald-50'}`}>
-                <p className={`text-[11px] font-medium uppercase tracking-wide ${feedOverused ? 'text-red-700' : 'text-emerald-700'}`}>Remaining</p>
-                <p className={`text-sm font-semibold ${feedOverused ? 'text-red-900' : 'text-emerald-900'}`}>{feedRemainingKg.toLocaleString()} kg</p>
-              </div>
             </div>
 
-            <div className="mt-3">
-              <div className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <span className="inline-block size-2 rounded-full bg-emerald-500" />
-                  Remaining
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="inline-block size-2 rounded-full bg-amber-500" />
-                  Used
-                </span>
-              </div>
+            <div className="mt-2">
+              {feedUsedPercent === null ? (
+                <p className="mb-1 text-xs text-muted-foreground">Import total unavailable; set it from the Farmer workspace to calculate percentages.</p>
+              ) : (
+                <div className="mb-1 flex justify-between text-xs text-muted-foreground">
+                  <span>{Math.round(remainingPercent ?? 0)}% remaining</span>
+                  <span>{Math.round(feedUsedPercent)}% used</span>
+                </div>
+              )}
               <div
-                className="flex h-2.5 overflow-hidden rounded-full bg-muted"
+                className="flex h-2 overflow-hidden rounded-full bg-muted"
                 role="img"
-                aria-label={`Feed stock: ${Math.round(remainingPercent)}% remaining, ${Math.round(feedUsedPercent)}% used`}
+                aria-label={feedUsedPercent === null ? 'Feed stock percentages unavailable' : `Feed stock: ${Math.round(remainingPercent ?? 0)}% remaining, ${Math.round(feedUsedPercent)}% used`}
               >
-                <div className="bg-emerald-500 transition-all duration-500" style={{ width: `${importedFeedStock > 0 ? remainingPercent : 0}%` }} />
-                <div className="bg-amber-500 transition-all duration-500" style={{ width: `${importedFeedStock > 0 ? Math.min(feedUsedPercent, 100) : 0}%` }} />
+                <div className="bg-emerald-500 transition-all duration-500" style={{ width: `${remainingPercent ?? 0}%` }} />
+                <div className="bg-amber-500 transition-all duration-500" style={{ width: `${feedUsedPercent ?? 0}%` }} />
               </div>
             </div>
 
-            <div className="mt-3 flex items-end gap-2">
-              <label className="flex-1 space-y-1">
-                <span className="text-[11px] font-medium text-muted-foreground">Total imported feed (kg)</span>
-                <Input
-                  type="number"
-                  min={0}
-                  value={importedInput}
-                  onChange={(e) => setImportedInput(e.target.value)}
-                  className="h-8 text-sm"
-                  aria-label="Total imported feed stock in kilograms"
-                />
-              </label>
-              <Button
-                type="button"
-                size="sm"
-                className="h-8"
-                onClick={() => {
-                  const next = Math.max(0, Number(importedInput) || 0)
-                  setImportedFeedStock(next)
-                  setImportedInput(String(next))
-                }}
-              >
-                Save
-              </Button>
-            </div>
             {feedOverused ? (
               <p className="mt-2 text-[11px] text-red-600">Used feed exceeds imported stock.</p>
             ) : null}
           </CardContent>
         </Card>
+
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="rounded-xl shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Activity className="size-4 text-emerald-600" aria-hidden="true" />
-              Population History
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">Approved chicken population from earliest records to today.</p>
-          </CardHeader>
-          <CardContent className="h-80">
-            {chartEmpty ? (
-              <p className="text-sm text-muted-foreground">No approved historical data available for this selection.</p>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={historyData} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="displayDate" tick={{ fontSize: 10 }} minTickGap={28} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip contentStyle={{ borderRadius: 8, borderColor: '#dbe5de' }} />
-                  <Legend />
-                  <Line type="monotone" dataKey="population" stroke="#059669" strokeWidth={2.5} name="Population" dot={false} activeDot={{ r: 4 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
+      <section className="space-y-4" aria-labelledby="weekly-progress-title">
+        <div>
+          <h3 id="weekly-progress-title" className="text-lg font-semibold tracking-tight text-foreground">Weekly progress</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Approved average weights and farm photos by week.</p>
+        </div>
+        {approvedWeekly.length === 0 ? (
+          <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-none">
+            <CardContent className="p-5 text-sm text-muted-foreground">
+              No approved weekly growth checks yet. Approved checks will appear here with their weight and photo.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {approvedWeekly.map((record) => (
+              <Card key={record.id} className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-none">
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">Week {record.weekNumber}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {shedName(record.shedId, sheds)} · {batchName(record.batchId, batches)} · {ethioDate(record.date)}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-lg font-bold text-emerald-800">
+                      {record.averageWeight} <span className="text-sm font-semibold">{record.weightUnit}</span>
+                    </p>
+                  </div>
+                  {record.photoDataUrl ? (
+                    <img
+                      src={record.photoDataUrl}
+                      alt={`Week ${record.weekNumber} growth check for ${shedName(record.shedId, sheds)}`}
+                      className="h-48 w-full rounded-xl border border-border object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="flex h-32 items-center justify-center gap-2 rounded-xl bg-muted/60 text-sm text-muted-foreground">
+                      <ImageOff className="size-4" aria-hidden="true" />
+                      No photo for this check
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">{record.sampleCount.toLocaleString()} chickens sampled</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
 
-        <Card className="rounded-xl shadow-sm">
+      <div className="owner-chart-grid">
+        <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Package className="size-4 text-amber-600" aria-hidden="true" />
@@ -327,10 +290,7 @@ export function OwnerReportsPage() {
             )}
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="rounded-xl shadow-sm">
+        <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Skull className="size-4 text-red-600" aria-hidden="true" />
@@ -356,7 +316,7 @@ export function OwnerReportsPage() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl shadow-sm">
+        <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Activity className="size-4 text-sky-600" aria-hidden="true" />

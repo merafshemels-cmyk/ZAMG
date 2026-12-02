@@ -11,6 +11,7 @@ import {
 } from '@/components/farm-ui'
 import { ethioDate, toGregorianISO } from '@/lib/ethiopianCalendar'
 import { RecordRowActions } from '@/components/record-row-actions'
+import { FarmOverviewCards } from '@/components/FarmOverviewCards'
 import {
   RecordSectionCard,
   type RecordSectionCardProps,
@@ -191,16 +192,12 @@ export function FarmerRecordsPage() {
         }
       />
       <DataSourceBanner />
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
-        <BatchCountdownCard />
-
-      <Card>
-        <CardContent className="space-y-4 p-4 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-md border border-emerald-200 bg-gradient-to-br from-emerald-50 via-teal-50 to-white px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Population</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-950">
+      <FarmOverviewCards allowFeedStockEdit farmerDetails={
+        <div className="space-y-3 border-t border-border pt-3">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="rounded-md border border-emerald-200 bg-gradient-to-br from-emerald-50 via-teal-50 to-white px-3 py-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Selected batch population</p>
+              <p className="mt-1 text-xl font-bold text-emerald-950">
                 {currentReport?.chicken.closingCount ?? '—'}{' '}
                 <span className="text-sm font-semibold text-emerald-700">chickens</span>
               </p>
@@ -208,10 +205,10 @@ export function FarmerRecordsPage() {
             <button
               type="button"
               onClick={() => setOpenSection(openSection === 'growth' ? null : 'growth')}
-              className="rounded-lg border border-teal-200 bg-teal-50/80 px-4 py-3 text-left transition hover:border-teal-300 hover:bg-teal-100/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              className="rounded-lg border border-teal-200 bg-teal-50/80 px-3 py-2 text-left transition hover:border-teal-300 hover:bg-teal-100/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
             >
               <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Average weight</p>
-              <p className="mt-1 text-2xl font-bold text-teal-950">
+              <p className="mt-1 text-xl font-bold text-teal-950">
                 {currentWeekly
                   ? `${currentWeekly.averageWeight} ${currentWeekly.weightUnit}`
                   : '—'}{' '}
@@ -254,9 +251,9 @@ export function FarmerRecordsPage() {
               </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
-      </div>
+        </div>
+      } />
+      <BatchCountdownCard />
 
       {notice ? (
         <p className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm font-medium text-primary">

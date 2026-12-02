@@ -1,48 +1,31 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { CheckCircle2, ClipboardList } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 
-import {
-  BatchCountdownCard,
-  DataSourceBanner,
-  PageHeader,
-  StatusBadge,
-} from '@/components/farm-ui'
+import { DataSourceBanner, PageHeader } from '@/components/farm-ui'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Textarea } from '@/components/ui/textarea'
-import { useAuth } from '@/context/AuthContext'
 import { useFarmData } from '@/context/FarmDataContext'
-import { ethioDate, todayISO } from '@/lib/ethiopianCalendar'
+import { ethioDate, todayISO, toGregorianISO } from '@/lib/ethiopianCalendar'
 import {
-  batchName,
-  shedName,
-  reportsByStatus,
-  statusLabels,
-} from '@/lib/farmSelectors'
+  feedTypes,
+  healthMeasurements,
+  healthTypes,
+} from '@/lib/farmerOptions'
 
 function NumberField({
   id,
   label,
   value,
   onChange,
-  min = 0,
 }: {
   id: string
   label: string
   value: number
   onChange: (value: number) => void
-  min?: number
 }) {
   return (
     <div className="space-y-2">
@@ -50,7 +33,7 @@ function NumberField({
       <Input
         id={id}
         type="number"
-        min={min}
+        min={0}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
         required
@@ -60,47 +43,44 @@ function NumberField({
 }
 
 export function DailyEntryPage() {
-  const { user, demoMode } = useAuth()
-  const {
-    sheds,
-    batches,
-    reports,
-    saveDraft,
-    submitReport,
-    error: dataError,
-  } = useFarmData()
-
-  const [shedId, setShedId] = useState(sheds[0]?.id ?? '')
+  const [searchParams] = useSearchParams()
+  const { sheds, batches, reports, saveDraft, submitReport, error: dataError } = useFarmData()
+  const [shedId] = useState(() => {
+    const requested = searchParams.get('shed')
+    return sheds.find((shed) => shed.id === requested)?.id ?? sheds[0]?.id ?? ''
+  })
   const availableBatches = useMemo(
     () => batches.filter((batch) => batch.shedId === shedId),
     [batches, shedId],
   )
-  const [batchId, setBatchId] = useState(availableBatches[0]?.id ?? '')
-  const [date, setDate] = useState(todayISO())
-  const [openingCount, setOpeningCount] = useState(1200)
-  const [received, setReceived] = useState(0)
+  const [batchId] = useState(() => {
+    const requested = searchParams.get('batch')
+    return availableBatches.find((batch) => batch.id === requested)?.id ?? availableBatches[0]?.id ?? ''
+  })
+  const date = todayISO()
+  const [submittedBy, setSubmittedBy] = useState('')
   const [mortality, setMortality] = useState(0)
-  const [soldOrTransferred, setSoldOrTransferred] = useState(0)
-  const [feedType, setFeedType] = useState('Broiler grower')
-  const [feedReceivedKg, setFeedReceivedKg] = useState(0)
+  const [feedType, setFeedType] = useState<string>(feedTypes[1])
   const [feedConsumedKg, setFeedConsumedKg] = useState(0)
-  const [remainingStockKg, setRemainingStockKg] = useState(0)
-  const [observation, setObservation] = useState('')
-  const [actionTaken, setActionTaken] = useState('')
+  const [consumptionType, setConsumptionType] = useState<string>(healthTypes[0])
+  const [measurement, setMeasurement] = useState<string>(healthMeasurements[0])
+  const [quantity, setQuantity] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const closingCount = openingCount + received - mortality - soldOrTransferred
-  const myReports = reports.filter(
-    (report) => report.farmerName === user?.name,
+  const previousReport = useMemo(
+    () => reports
+      .filter((report) => report.shedId === shedId && report.batchId === batchId)
+      .sort((a, b) =>
+        (toGregorianISO(a.date) ?? a.date.original).localeCompare(
+          toGregorianISO(b.date) ?? b.date.original,
+        ),
+      )
+      .at(-1),
+    [reports, shedId, batchId],
   )
-
-  function handleShedChange(value: string) {
-    setShedId(value)
-    const first = batches.find((batch) => batch.shedId === value)
-    if (first) setBatchId(first.id)
-  }
+  const openingCount = previousReport?.chicken.closingCount ?? 0
 
   async function handleSave(shouldSubmit: boolean) {
     setMessage(null)
@@ -112,8 +92,8 @@ export function DailyEntryPage() {
         setError('Add a chicken shed and production batch before saving entries.')
         return
       }
-      if (closingCount < 0) {
-        setError('Closing population cannot be negative.')
+      if (mortality > openingCount) {
+        setError('Mortality cannot exceed the latest recorded batch population.')
         return
       }
 
@@ -121,19 +101,20 @@ export function DailyEntryPage() {
         shedId,
         batchId,
         date,
+        submittedBy: submittedBy.trim(),
         openingCount,
-        received,
+        received: 0,
         mortality,
-        soldOrTransferred,
+        soldOrTransferred: 0,
         feedType,
-        feedReceivedKg,
+        feedReceivedKg: 0,
         feedConsumedKg,
-        remainingStockKg,
-        observation: observation.trim() || 'No health observation recorded',
-        actionTaken: actionTaken.trim() || 'No action recorded',
-        consumptionType: 'Vitamin',
-        measurement: 'ml',
-        quantity: 0,
+        remainingStockKg: null,
+        observation: 'No health observation recorded',
+        actionTaken: 'No action recorded',
+        consumptionType,
+        measurement,
+        quantity,
       })
 
       if (!id) {
@@ -147,7 +128,7 @@ export function DailyEntryPage() {
           setError(submitError)
           return
         }
-        setMessage('Report saved and submitted for manager review.')
+        setMessage('Daily mortality, feed, and vitamin/medicine report submitted for manager review.')
       } else {
         setMessage('Draft saved. You can submit it from My Reports.')
       }
@@ -161,138 +142,100 @@ export function DailyEntryPage() {
     void handleSave(true)
   }
 
+  const selectedShed = sheds.find((shed) => shed.id === shedId)
+  const selectedBatch = batches.find((batch) => batch.id === batchId)
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Daily entry"
-        description="Record one day of activity for a specific Chicken shed and production batch."
+        description={`${selectedShed?.name ?? 'Chicken shed'} · ${selectedBatch?.name ?? 'Production batch'} · ${ethioDate(date)}`}
       />
       <DataSourceBanner />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
-        <BatchCountdownCard />
-      </div>
-
-
-
       <form onSubmit={handleFormSubmit} className="space-y-4">
+        <div className="max-w-sm space-y-2">
+          <Label htmlFor="submitted-by">Submitted by</Label>
+          <Input
+            id="submitted-by"
+            placeholder="Enter your name"
+            value={submittedBy}
+            onChange={(event) => setSubmittedBy(event.target.value)}
+            autoComplete="name"
+            required
+          />
+        </div>
+
         <Card>
           <CardHeader>
-            <CardTitle>Record details</CardTitle>
+            <CardTitle>Mortality</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="shed">Chicken shed</Label>
-              <Select
-                id="shed"
-                value={shedId}
-                onChange={(event) => handleShedChange(event.target.value)}
-                required
-              >
-                {sheds.map((shed) => (
-                  <option key={shed.id} value={shed.id}>
-                    {shed.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="batch">Production batch</Label>
-              <Select
-                id="batch"
-                value={batchId}
-                onChange={(event) => setBatchId(event.target.value)}
-                required
-              >
-                {availableBatches.map((batch) => (
-                  <option key={batch.id} value={batch.id}>
-                    {batch.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="date">Recording date</Label>
-              <Input
-                id="date"
-                type="date"
-                value={date}
-                max={todayISO()}
-                onChange={(event) => setDate(event.target.value)}
-                required
-              />
-              <p className="text-xs font-medium text-emerald-700">
-                Ethiopian: {ethioDate(date)}
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="farmer">Responsible farmer</Label>
-              <Input id="farmer" value={user?.name ?? 'Farmer'} readOnly />
-            </div>
+          <CardContent className="max-w-sm">
+            <NumberField
+              id="mortality"
+              label="Chickens died today"
+              value={mortality}
+              onChange={setMortality}
+            />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Chicken population</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <NumberField id="opening" label="Opening population" value={openingCount} onChange={setOpeningCount} />
-            <NumberField id="received" label="Chickens received" value={received} onChange={setReceived} />
-            <NumberField id="mortality" label="Daily mortality" value={mortality} onChange={setMortality} />
-            <NumberField id="sold" label="Sold or transferred" value={soldOrTransferred} onChange={setSoldOrTransferred} />
-            <div className="space-y-2">
-              <Label htmlFor="closing">Closing population</Label>
-              <Input id="closing" value={closingCount} readOnly className="font-medium" />
-              <p className="text-xs text-muted-foreground">
-                Calculated from opening + received − mortality − sold/transferred.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Feed and health</CardTitle>
+            <CardTitle>Daily feed consumption</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="feedType">Feed type</Label>
-              <Input id="feedType" value={feedType} onChange={(event) => setFeedType(event.target.value)} required />
+              <Select id="feedType" value={feedType} onChange={(event) => setFeedType(event.target.value)} required>
+                {feedTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+              </Select>
             </div>
-            <NumberField id="feedReceived" label="Feed received (kg)" value={feedReceivedKg} onChange={setFeedReceivedKg} />
-            <NumberField id="feedConsumed" label="Feed consumed (kg)" value={feedConsumedKg} onChange={setFeedConsumedKg} />
-            <NumberField id="feedRemaining" label="Remaining feed stock (kg)" value={remainingStockKg} onChange={setRemainingStockKg} />
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="observation">Health observations</Label>
-              <Textarea id="observation" value={observation} onChange={(event) => setObservation(event.target.value)} placeholder="Observed health signs" />
+            <NumberField
+              id="feedConsumed"
+              label="Feed consumed today (kg)"
+              value={feedConsumedKg}
+              onChange={setFeedConsumedKg}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Vitamin and medicine</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="consumptionType">Type</Label>
+              <Select id="consumptionType" value={consumptionType} onChange={(event) => setConsumptionType(event.target.value)} required>
+                {healthTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+              </Select>
             </div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="action">Action taken</Label>
-              <Textarea id="action" value={actionTaken} onChange={(event) => setActionTaken(event.target.value)} placeholder="Any action taken" />
+            <div className="space-y-2">
+              <Label htmlFor="measurement">Measurement</Label>
+              <Select id="measurement" value={measurement} onChange={(event) => setMeasurement(event.target.value)} required>
+                {healthMeasurements.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+              </Select>
             </div>
+            <NumberField id="quantity" label="How many" value={quantity} onChange={setQuantity} />
           </CardContent>
         </Card>
 
         {sheds.length === 0 || availableBatches.length === 0 ? (
           <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
-            No chicken shed or production batch is available yet. Import the farm
-            structure or add houses and batches before recording daily entries.
+            No chicken shed or production batch is available yet. Import the farm structure before recording entries.
           </p>
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         {message ? (
-          <p className="flex items-center gap-2 text-sm font-medium text-primary">
+          <p className="flex items-center gap-2 text-sm font-medium text-primary" role="status">
             <CheckCircle2 className="size-4" aria-hidden="true" />
             {message}
           </p>
         ) : null}
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button
-            type="submit"
-            disabled={saving || sheds.length === 0 || availableBatches.length === 0}
-          >
+          <Button type="submit" disabled={saving || sheds.length === 0 || availableBatches.length === 0}>
             <ClipboardList aria-hidden="true" />
             {saving ? 'Saving…' : 'Submit for review'}
           </Button>
@@ -306,44 +249,6 @@ export function DailyEntryPage() {
           </Button>
         </div>
       </form>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent entries</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Shed</TableHead>
-                <TableHead>Batch</TableHead>
-                <TableHead>Closing</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {myReports.slice(0, 8).map((report) => (
-                <TableRow key={report.id}>
-                  <TableCell>{ethioDate(report.date)}</TableCell>
-                  <TableCell>{shedName(report.shedId, sheds)}</TableCell>
-                  <TableCell>{batchName(report.batchId, batches)}</TableCell>
-                  <TableCell>{report.chicken.closingCount}</TableCell>
-                  <TableCell><StatusBadge status={report.status} /></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <p className="text-xs text-muted-foreground">
-        {demoMode ? 'Status values in this demo: ' : 'Status values: '}
-        {Object.values(statusLabels).join(' · ')}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        Pending reports: {reportsByStatus(reports, 'pending').length}
-      </p>
     </div>
   )
 }

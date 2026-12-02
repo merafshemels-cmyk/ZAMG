@@ -42,6 +42,7 @@ export type DailyEntryInput = {
   shedId: string
   batchId: string
   date: string
+  submittedBy: string
   openingCount: number
   received: number
   mortality: number
@@ -49,7 +50,7 @@ export type DailyEntryInput = {
   feedType: string
   feedReceivedKg: number
   feedConsumedKg: number
-  remainingStockKg: number
+  remainingStockKg: number | null
   observation: string
   actionTaken: string
   consumptionType: string
@@ -496,7 +497,7 @@ export function FarmDataProvider({ children }: { children: ReactNode }) {
             shedId: input.shedId,
             batchId: input.batchId,
             date,
-            farmerName: user?.name ?? 'Farmer',
+            farmerName: input.submittedBy,
             status: 'draft',
             chicken,
             feed,
@@ -518,7 +519,7 @@ export function FarmDataProvider({ children }: { children: ReactNode }) {
           farmId,
           shedId: input.shedId,
           batchId: input.batchId,
-          actorName: user.name,
+          actorName: input.submittedBy,
           actorRole: user.role,
           date: input.date,
           openingCount: input.openingCount,

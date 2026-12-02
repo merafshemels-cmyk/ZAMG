@@ -2,8 +2,10 @@ import type {
   DailyReport,
   FinancialTransaction,
   ReportStatus,
+  Shed,
   WeeklyGrowthRecord,
 } from '@/types/farm'
+import { toGregorianISO } from '@/lib/ethiopianCalendar'
 
 export const statusLabels: Record<ReportStatus, string> = {
   draft: 'Draft',
@@ -14,6 +16,22 @@ export const statusLabels: Record<ReportStatus, string> = {
 
 export function approvedReports(reports: DailyReport[]) {
   return reports.filter((report) => report.status === 'approved')
+}
+
+/** Sum each shed's latest approved closing population, matching the Owner report. */
+export function latestApprovedPopulation(reports: DailyReport[], sheds: Pick<Shed, 'id'>[]) {
+  const approved = approvedReports(reports)
+  return sheds.reduce((total, shed) => {
+    const latest = approved
+      .filter((report) => report.shedId === shed.id)
+      .sort((a, b) =>
+        (toGregorianISO(a.date) ?? a.date.original).localeCompare(
+          toGregorianISO(b.date) ?? b.date.original,
+        ),
+      )
+      .at(-1)
+    return total + (latest?.chicken.closingCount ?? 0)
+  }, 0)
 }
 
 export function reportsByStatus(reports: DailyReport[], status: ReportStatus) {

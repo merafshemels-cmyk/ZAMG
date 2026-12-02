@@ -43,7 +43,7 @@ export type CreateDailyDraftInput = {
   feedType: string
   feedReceivedKg: number
   feedConsumedKg: number
-  remainingStockKg: number
+  remainingStockKg: number | null
   observation: string
   actionTaken: string
   consumptionType: string

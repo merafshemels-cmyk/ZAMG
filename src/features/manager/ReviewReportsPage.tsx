@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertCircle, Bell, CheckCircle2, Clock3, XCircle } from 'lucide-react'
 
-import { DataSourceBanner, PageHeader, StatusBadge } from '@/components/farm-ui'
+import { DataSourceBanner, StatusBadge } from '@/components/farm-ui'
 import { FarmOverviewCards } from '@/components/FarmOverviewCards'
 import {
   RecordSectionCard,
@@ -120,10 +120,9 @@ export function ReviewReportsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Review reports"
-        description="Daily farm cards and weekly growth checks awaiting your approval. Approve to store in owner data, or reject with a reason."
-      />
+      <div className="pt-1">
+        <p className="text-sm text-muted-foreground">Daily farm cards and weekly growth checks awaiting your approval. Approve to store in owner data, or reject with a reason.</p>
+      </div>
       <DataSourceBanner />
       <FarmOverviewCards />
 
@@ -153,7 +152,7 @@ export function ReviewReportsPage() {
               <p className="mt-1 text-xl font-semibold text-emerald-950">{approvedTotal}</p>
               <p className="text-xs text-emerald-700">{approvedToday} approved today</p>
             </div>
-            <div className="rounded-lg border border-red-200 bg-red-50/70 p-3">
+            <div className="interactive-card rounded-lg border border-red-200 bg-red-50/70 p-3">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-red-800">Rejected</p>
                 <XCircle className="size-4 text-red-600" aria-hidden="true" />

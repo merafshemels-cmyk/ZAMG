@@ -21,6 +21,7 @@ export function AppLayout() {
   const [roleMenuOpen, setRoleMenuOpen] = useState(false)
   const roleMenuRef = useRef<HTMLDivElement>(null)
   const isOwnerDashboard = user.role === 'owner' && location.pathname === '/app/owner/reports'
+  const isManagerReview = user.role === 'manager' && location.pathname === '/app/manager/review'
 
   useEffect(() => {
     window.scrollTo({
@@ -91,6 +92,10 @@ export function AppLayout() {
             {isOwnerDashboard ? (
               <h1 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
                 Today&apos;s Report
+              </h1>
+            ) : isManagerReview ? (
+              <h1 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
+                Review reports
               </h1>
             ) : null}
           </div>

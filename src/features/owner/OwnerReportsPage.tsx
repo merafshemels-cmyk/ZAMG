@@ -80,6 +80,7 @@ type SummaryCardProps = {
   Icon: React.ComponentType<{ className?: string; ariaHidden?: string }>
   iconClass: string
   valueClass?: string
+  className?: string
 }
 
 function SummaryCard({
@@ -89,9 +90,10 @@ function SummaryCard({
   Icon,
   iconClass,
   valueClass,
+  className,
 }: SummaryCardProps) {
   return (
-    <Card className="owner-summary-card group !border !border-slate-200 !bg-white transition-all duration-200 hover:!border-emerald-300">
+    <Card className={`owner-summary-card group !border !border-slate-200 !bg-white transition-all duration-200 hover:!border-emerald-300 ${className ?? ''}`}>
       <CardContent className="p-0">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -174,8 +176,9 @@ export function OwnerReportsPage() {
           Icon={Bird}
           iconClass="bg-emerald-100 text-emerald-700"
           valueClass="text-3xl font-extrabold"
+          className="interactive-card"
         />
-        <Card className="owner-summary-card !border !border-slate-200 !bg-white">
+        <Card className="owner-summary-card interactive-card !border !border-slate-200 !bg-white">
           <CardContent className="p-0">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -205,7 +208,7 @@ export function OwnerReportsPage() {
       </div>
 
       <div className="owner-summary-grid">
-        <Card className="owner-feed-card !border !border-slate-200 !bg-white">
+        <Card className="owner-feed-card interactive-card !border !border-slate-200 !bg-white">
           <CardContent className="p-0">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -256,7 +259,7 @@ export function OwnerReportsPage() {
           </CardContent>
         </Card>
 
-        <Card className="owner-feed-card !border !border-slate-200 !bg-white">
+        <Card className="owner-feed-card interactive-card !border !border-slate-200 !bg-white">
           <CardContent className="p-0">
             <div className="flex items-start justify-between gap-3">
               <div>

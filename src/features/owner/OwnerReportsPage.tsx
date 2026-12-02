@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Bird, Droplets, HeartPulse, ImageOff, Package, Skull } from 'lucide-react'
+import { Activity, Bird, ImageOff, Package, Skull } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -24,7 +24,6 @@ import {
   latestApprovedPopulation,
   batchName,
   shedName,
-  summarizeReports,
   weeklyReportsByStatus,
 } from '@/lib/farmSelectors'
 
@@ -120,7 +119,7 @@ export function OwnerReportsPage() {
     0,
   )
 
-  const totals = summarizeReports(approved)
+  // totals kept for potential future use; Today's update is computed below
 
   const currentPopulation = latestApprovedPopulation(reports, sheds)
   const feedRemainingKg = importedFeedStock === null
@@ -161,9 +160,6 @@ export function OwnerReportsPage() {
     const qty = report.health.quantity
     return Boolean(type) || qty > 0
   }).length
-  const todayHealthSummary = todayHealthEntries > 0
-    ? `${todayHealthEntries} entr${todayHealthEntries === 1 ? 'y' : 'ies'} recorded`
-    : 'No entries recorded'
   const todayUpdateNote = latestApprovedDate
     ? `Latest approved day: ${ethioDate(latestApprovedDate)}`
     : 'No approved daily reports yet'
@@ -175,6 +171,34 @@ export function OwnerReportsPage() {
       <DataSourceBanner />
 
       <div className="owner-summary-grid">
+        <Card className="owner-summary-card group !border !border-slate-200 !bg-white transition-all duration-200 hover:!border-emerald-300">
+          <CardContent className="p-0">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-600">Today's update</p>
+                <p className="mt-1 text-xs text-slate-500">{todayUpdateNote}</p>
+              </div>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 ring-1 ring-inset ring-black/5">
+                <Activity className="size-4" aria-hidden="true" />
+              </span>
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-md bg-amber-50 p-1.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-amber-700">Feed</p>
+                <p className="mt-0.5 text-sm font-semibold text-amber-900">{todayFeedKg.toLocaleString()} kg</p>
+              </div>
+              <div className="rounded-md bg-blue-50 p-1.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-blue-700">Vit/Med</p>
+                <p className="mt-0.5 text-sm font-semibold text-blue-900">{todayHealthEntries}</p>
+              </div>
+              <div className="rounded-md bg-red-50 p-1.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-red-700">Mortality</p>
+                <p className="mt-0.5 text-sm font-semibold text-red-900">{todayMortality.toLocaleString()}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <SummaryCard
           title="Current Population"
           value={currentPopulation.toLocaleString()}
@@ -183,13 +207,7 @@ export function OwnerReportsPage() {
           iconClass="bg-emerald-100 text-emerald-700"
           valueClass="text-3xl font-extrabold"
         />
-        <SummaryCard
-          title="Approved Mortality"
-          value={totals.mortality.toLocaleString()}
-          note="Total approved mortality"
-          Icon={Skull}
-          iconClass="bg-red-100 text-red-700"
-        />
+
         <Card className="owner-feed-card !border !border-slate-200 !bg-white">
           <CardContent className="p-0">
             <div className="flex items-start justify-between gap-3">
@@ -240,59 +258,7 @@ export function OwnerReportsPage() {
             ) : null}
           </CardContent>
         </Card>
-
       </div>
-
-      <section className="space-y-4" aria-labelledby="today-update-title">
-        <div>
-          <h3 id="today-update-title" className="text-lg font-semibold tracking-tight text-foreground">Today's update</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{todayUpdateNote}</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Feed consumption</p>
-                  <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{todayFeedKg.toLocaleString()} kg</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Approved feed used on latest day</p>
-                </div>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                  <Droplets className="size-5" aria-hidden="true" />
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Vitamin & medicine</p>
-                  <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{todayHealthSummary}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Approved health entries on latest day</p>
-                </div>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
-                  <HeartPulse className="size-5" aria-hidden="true" />
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="!rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_3px_12px_rgba(15,35,24,0.06)]">
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Mortality</p>
-                  <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{todayMortality.toLocaleString()}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Approved deaths on latest day</p>
-                </div>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-700">
-                  <Skull className="size-5" aria-hidden="true" />
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
 
       <section className="space-y-4" aria-labelledby="weekly-progress-title">
         <div>
